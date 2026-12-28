@@ -1,0 +1,17 @@
+{
+  "name": "Fattura's Actor",
+  "slug": "fatturas-actor",
+  "identifier": "dev.moissanite.fatturasactor",
+  "version": "0.1.0",
+  "copyright": "© 2026 Omar Cavaleri",
+  "publisher": "Kasull-454",
+  "icon": "assets/fatturas-actor-256.png",
+  "main": "./cmd/fatturas",
+  "out": "dist",
+  "linux": {
+    "comment": "Fatturato, PDF e proforma dalle fatture XML",
+    "categories": ["Office", "Finance"],
+    "webview": false,
+    "command": "fatturas"
+  }
+}

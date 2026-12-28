@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Fattura's Actor
+GenericName=Fatture elettroniche
+GenericName[en]=Electronic invoices
+Comment=Fatturato, PDF in stile AssoSoftware e proforma dalle fatture XML
+Comment[en]=Turnover, AssoSoftware-style PDFs and pro forma invoices from FatturaPA XML files
+Exec=fatturas
+Icon=fatturas-actor
+Terminal=false
+Categories=Office;Finance;
+Keywords=fattura;fatture;xml;fatturapa;sdi;pdf;proforma;fatturato;invoice;
+StartupWMClass=fatturas-actor

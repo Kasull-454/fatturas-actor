@@ -1,0 +1,7 @@
+[org.kde.kdecoration2]
+BorderSize=Normal
+BorderSizeAuto=false
+ButtonsOnLeft=M_N
+ButtonsOnRight=_FIAX
+library=mygoterialdecoration
+theme=MyGOterial

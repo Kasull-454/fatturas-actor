@@ -1,0 +1,9 @@
+[Windeco]
+ButtonIconStyle=IconStyleSystemTheme
+CornerRadius=8
+ForceColorizeSystemIcons=true
+TilingLayoutColumns=3
+TilingLayouts=0,0,50,100+50,0,50,50+50,50,50,50\n0,0,50,50+0,50,50,50+50,0,50,100\n3x1\n1x2\n3x2\n0,25,37,50+37,25,26,50+63,25,37,50\n1x1+17,17,66,66+33,33,34,34\n0,0,67,100+67,0,33,50+67,50,33,50\n0,0,33,50+0,50,33,50+33,0,67,100
+TilingPopupHoverEnabled=true
+TitleAlignment=AlignCenterFullWidth
+TitleBarStyle=TitleBarBreezeNG

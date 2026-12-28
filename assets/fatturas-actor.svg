@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
-  <!-- Fattura's Actor: le maschere del teatro, la commedia davanti e la tragedia dietro, sulla gemma rosa di
-       Chiyuki. Occhi e bocche sono del colore dello sfondo (gradiente in coordinate della pagina), non buchi:
+  <!-- Fattura's Actor: le maschere del teatro, la commedia davanti e dietro una maschera con il simbolo
+       dell'euro, sulla gemma rosa di Chiyuki. Occhi e bocche sono del colore dello sfondo (gradiente in coordinate della pagina), non buchi:
        senza maschere né filtri, perché Qt SVG (il menu di Plasma) lo disegni uguale. -->
   <defs>
     <linearGradient id="bg" gradientUnits="userSpaceOnUse" x1="16" y1="16" x2="240" y2="240">
@@ -9,12 +9,14 @@
     </linearGradient>
   </defs>
   <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#bg)"/>
-  <!-- la tragedia -->
+  <!-- la maschera dietro, con il simbolo dell'euro -->
   <g transform="translate(100 104) rotate(-16)">
     <path d="M-46 -48C-18 -60 18 -60 46 -48C50 -8 42 32 0 60C-42 32 -50 -8 -46 -48Z" fill="#ffc6e8"/>
-    <path d="M-32 -20Q-21 -10 -9 -20" fill="none" stroke="url(#bg)" stroke-width="7" stroke-linecap="round"/>
-    <path d="M9 -20Q21 -10 32 -20" fill="none" stroke="url(#bg)" stroke-width="7" stroke-linecap="round"/>
-    <path d="M-22 32Q0 6 22 32Q0 22 -22 32Z" fill="url(#bg)" stroke="url(#bg)" stroke-width="4" stroke-linejoin="round"/>
+    <g fill="none" stroke="url(#bg)" stroke-width="8" stroke-linecap="round">
+      <path d="M-5 -28A19 19 0 1 0 -5 6"/>
+      <path d="M-41 -16H-14"/>
+      <path d="M-41 -5H-14"/>
+    </g>
   </g>
   <!-- la commedia -->
   <g transform="translate(150 142) rotate(12)">

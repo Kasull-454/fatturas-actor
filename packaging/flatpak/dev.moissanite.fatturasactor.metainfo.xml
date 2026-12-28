@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>dev.moissanite.fatturasactor</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Fattura's Actor</name>
+  <summary>Fatturato, PDF e proforma dalle fatture elettroniche già emesse</summary>
+  <description>
+    <p>Legge una cartella di fatture elettroniche già emesse (XML FatturaPA, anche firmate .p7m), ne dà il
+    fatturato fino a oggi, per mese e per cliente, con la soglia del forfettario, e ne fa i PDF in stile
+    AssoSoftware. In lavorazione: i proforma sulla carta intestata.</p>
+    <p>Non è un programma di fatturazione: non crea fatture elettroniche e non le invia allo SdI. Serve solo a
+    gestire quelle emesse altrove, per esempio con il servizio dell'Agenzia delle Entrate.</p>
+    <p>App per uso personale, in italiano, scritta per lo più da un modello di intelligenza artificiale. Fatta con
+    libchiyuki e kiriGO, su MyGO.</p>
+  </description>
+  <launchable type="desktop-id">dev.moissanite.fatturasactor.desktop</launchable>
+  <url type="homepage">https://github.com/Kasull-454/fatturas-actor</url>
+  <developer id="dev.moissanite">
+    <name>Kasull-454</name>
+  </developer>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-28">
+      <description><p>Prima versione: fatturato, PDF in stile AssoSoftware, proforma, modalità di dimostrazione,
+      schemi colore.</p></description>
+    </release>
+  </releases>
+</component>

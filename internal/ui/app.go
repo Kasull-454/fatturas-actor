@@ -60,6 +60,7 @@ type UI struct {
 	edit    editState
 	draft   settings.Settings // le impostazioni in modifica
 	carte   carteState
+	ricev   ricevuteState
 
 	// il messaggio in fondo alla pagina
 	status    string
@@ -85,6 +86,7 @@ func New(st *settings.Store) *UI {
 	u.Stato = stato
 	kde.SetAppID(settings.AppID) // la scelta dell'utente per l'app in chiyukiappsrc, dal primo frame
 	u.applySchema()
+	u.applyTrasparenza() // prima della finestra: opaca, nasce opaca
 	u.App.Title = Nome
 	u.App.AppID = settings.AppID
 	// la maschera in cima alla barra la riduce e la estende
@@ -94,6 +96,7 @@ func New(st *settings.Store) *UI {
 	u.anno = u.Now().Year()
 	u.fatture.dir = 0
 	u.fatture.limit = pageSize
+	u.ricev.anno = u.anno
 	u.activate()
 	u.demoOn = u.Stato.Demo
 	u.App.Pages.Push(u.fatturatoPage())
@@ -137,6 +140,7 @@ func (u *UI) setDemo(on bool) {
 	u.arch = nil
 	u.mu.Unlock()
 	u.fatture = fattureState{limit: pageSize}
+	u.ricev = ricevuteState{anno: u.Now().Year()}
 	u.edit = editState{}
 	u.anno = u.Now().Year()
 	u.activate()
@@ -265,6 +269,7 @@ func (u *UI) sections() []section {
 	return []section{
 		{"fatturato", "Fatturato", "", icone.Euro, u.fatturatoPage},
 		{"fatture", "Fatture", icone.Fatture, nil, u.fatturePage},
+		{"ricevute", "Ricevute", icone.Ricevute, nil, u.ricevutePage},
 		{"proforma", "Proforma", icone.Proforma, nil, u.proformaPage},
 		{"carte", "Carta intestata", icone.Carta, nil, u.cartePage},
 		{"impostazioni", "Impostazioni & info", icone.Impostazioni, nil, u.impostazioniPage},
@@ -289,6 +294,10 @@ func (u *UI) drawer() {
 		case "fatture":
 			if a != nil {
 				sub = fmt.Sprintf("%d documenti", len(a.Docs))
+			}
+		case "ricevute":
+			if a != nil {
+				sub = u.ricevuteSub(a)
 			}
 		case "proforma":
 			if n := len(u.pfs); n > 0 {
@@ -383,7 +392,7 @@ func (u *UI) menu() *mygo.Menu {
 				u.allPDF()
 			}},
 			mygo.Separator(),
-			{Label: "Carta intestata…", Accelerator: "CmdOrCtrl+4", Click: open("carte")},
+			{Label: "Carta intestata…", Accelerator: "CmdOrCtrl+5", Click: open("carte")},
 			mygo.Separator(),
 			{Label: "Impostazioni & info…", Accelerator: "CmdOrCtrl+,", Click: open("impostazioni")},
 			mygo.Separator(),
@@ -392,7 +401,8 @@ func (u *UI) menu() *mygo.Menu {
 		{Label: "Visualizza", Submenu: []*mygo.MenuItem{
 			{Label: "Fatturato", Accelerator: "CmdOrCtrl+1", Click: open("fatturato")},
 			{Label: "Fatture", Accelerator: "CmdOrCtrl+2", Click: open("fatture")},
-			{Label: "Proforma", Accelerator: "CmdOrCtrl+3", Click: open("proforma")},
+			{Label: "Ricevute", Accelerator: "CmdOrCtrl+3", Click: open("ricevute")},
+			{Label: "Proforma", Accelerator: "CmdOrCtrl+4", Click: open("proforma")},
 			mygo.Separator(),
 			{Label: "Riduci o estendi la barra laterale", Accelerator: "CmdOrCtrl+B",
 				Click: func(*mygo.MenuItem, *mygo.Window) { u.App.Sidebar.Toggle(); u.invalidate() }},

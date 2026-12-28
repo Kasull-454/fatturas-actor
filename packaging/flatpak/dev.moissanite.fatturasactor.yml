@@ -1,0 +1,77 @@
+# Fattura's Actor come Flatpak.
+#
+#   packaging/flatpak/build.sh            # il pacchetto dist/fatturas-actor-VERSIONE.flatpak
+#   packaging/flatpak/build.sh --install  # e lo installa per l'utente
+#
+# Il build scarica i moduli Go (rete solo durante la compilazione).
+#
+# Il sandbox è largo: l'app legge e scrive le cartelle di fatture dove sono (la home: XML, PDF accanto, allegati),
+# tiene le impostazioni in ~/.config/fatturas-actor come l'installazione nativa, e legge di KDE colori, stile,
+# pulsanti e temi di icone (anche quelli del sistema, in sola lettura). Le cartelle fuori dalla home si scelgono
+# con il selettore di sistema (il portale le apre all'app).
+id: dev.moissanite.fatturasactor
+runtime: org.kde.Platform
+runtime-version: '6.11'
+sdk: org.kde.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.golang
+command: fatturas
+
+finish-args:
+  - --share=ipc
+  - --socket=wayland
+  - --socket=fallback-x11
+  - --device=dri
+  # le fatture, i PDF, i proforma; e ~/.config (impostazioni, kdeglobals, kwinrc, chiyukiappsrc…) e ~/.local/share
+  # (temi di icone, schemi colore) dell'utente
+  - --filesystem=home
+  # i temi di icone, gli schemi colore e /etc/xdg del sistema (in /run/host), e le esportazioni di Flatpak
+  - --filesystem=host-os:ro
+  - --filesystem=host-etc:ro
+  - --filesystem=/var/lib/flatpak/exports/share:ro
+  # KWin (menu della finestra), il menu globale di Plasma
+  - --talk-name=org.kde.KWin
+  - --talk-name=org.kde.kappmenu
+  - --talk-name=com.canonical.AppMenu.Registrar
+
+modules:
+  - name: fatturas
+    buildsystem: simple
+    build-options:
+      append-path: /usr/lib/sdk/golang/bin
+      build-args:
+        - --share=network
+      env:
+        GOTOOLCHAIN: local
+        GOFLAGS: -modcacherw
+        GOPATH: /run/build/fatturas/go
+        CGO_ENABLED: '1'
+    build-commands:
+      - >-
+        go build -trimpath -buildmode=pie -tags mygo_noinspector
+        -ldflags "-s -w
+        -X 'github.com/egoist/mygo.production=1'
+        -X 'github.com/egoist/mygo.packageName=fatturas-actor'
+        -X 'github.com/egoist/mygo.packageVersion=0.1.0'
+        -X 'github.com/egoist/mygo.packageIdentifier=dev.moissanite.fatturasactor'"
+        -o fatturas ./cmd/fatturas
+      - install -Dm755 fatturas /app/bin/fatturas
+      - install -Dm644 assets/fatturas-actor.svg /app/share/icons/hicolor/scalable/apps/dev.moissanite.fatturasactor.svg
+      - install -Dm644 assets/fatturas-actor-256.png /app/share/icons/hicolor/256x256/apps/dev.moissanite.fatturasactor.png
+      - >-
+        sed -e 's|^Icon=.*|Icon=dev.moissanite.fatturasactor|'
+        -e 's|^StartupWMClass=.*|StartupWMClass=dev.moissanite.fatturasactor|'
+        packaging/linux/fatturas-actor.desktop > dev.moissanite.fatturasactor.desktop
+      - desktop-file-install --dir=/app/share/applications dev.moissanite.fatturasactor.desktop
+      - install -Dm644 packaging/flatpak/dev.moissanite.fatturasactor.metainfo.xml /app/share/metainfo/dev.moissanite.fatturasactor.metainfo.xml
+    sources:
+      - type: dir
+        path: ../..
+        skip:
+          - dist
+          - vendor
+          - .git
+          - build-dir
+          - .flatpak-builder
+          - packaging/flatpak/build-dir
+          - packaging/flatpak/repo

@@ -5,6 +5,7 @@ package main
 
 import (
 	"log"
+	"os"
 
 	"github.com/egoist/mygo"
 
@@ -14,9 +15,10 @@ import (
 )
 
 func main() {
-	winlook.Apply()                  // su Windows: l'aspetto di Plasma copiato da Linux
-	winlook.Dialoghi()               // su Linux: il selettore di file del sistema (il portale), non quello di GTK
-	mygo.App.SetName(settings.AppID) // l'app_id della finestra: quello del file .desktop
+	winlook.Flatpak()         // in Flatpak: le cartelle dell'utente, come nell'installazione nativa
+	winlook.Apply()           // su Windows: l'aspetto di Plasma copiato da Linux
+	winlook.Dialoghi()        // su Linux: il selettore di file del sistema (il portale), non quello di GTK
+	mygo.App.SetName(appID()) // l'app_id della finestra: quello del file .desktop
 	st := &settings.Store{}
 	if err := st.Migra(); err != nil {
 		log.Printf("impostazioni del nome di prima non spostate: %v", err)
@@ -26,4 +28,13 @@ func main() {
 	if err := mygo.App.Run(); err != nil {
 		log.Fatal(err)
 	}
+}
+
+// appID è il nome della finestra per il desktop: quello del file .desktop,
+// che in Flatpak è l'ID dell'app (dev.moissanite.fatturasactor).
+func appID() string {
+	if id := os.Getenv("FLATPAK_ID"); id != "" {
+		return id
+	}
+	return settings.AppID
 }

@@ -165,7 +165,7 @@ func Leggi(dir string, sotto bool, piva string) *Archivio {
 		}
 		for i := range f.Bodies {
 			d := newDoc(p, f, i)
-			k := d.Ced.Chiave() + "|" + d.Tipo + "|" + d.Num + "|" + d.Data.Format("2006-01-02")
+			k := d.Chiave()
 			if seen[k] {
 				a.Doppi++
 				continue

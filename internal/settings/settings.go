@@ -69,6 +69,9 @@ type Settings struct {
 	CartaPredefinita    string           `json:"carta_predefinita"`
 	// ProssimoProforma è il prossimo numero per anno.
 	ProssimoProforma map[string]int `json:"prossimo_proforma"`
+	// Pagate sono le fatture ricevute segnate come pagate, per chiave
+	// (archivio.Doc.Chiave), con il giorno in cui lo si è segnato.
+	Pagate map[string]string `json:"pagate,omitempty"`
 }
 
 // Stato è quello che vale per l'app intera, qualunque dati usi (i tuoi o
@@ -82,6 +85,9 @@ type Stato struct {
 	// libchiyuki ("nord") o di uno KDE installato; vuoto, quello del
 	// sistema (chiyukiappsrc o Plasma).
 	Schema string `json:"schema"`
+	// Trasparenza è la trasparenza scelta: "opaque" la toglie; vuota,
+	// quella del sistema (chiyukiappsrc o lo stile di Plasma).
+	Trasparenza string `json:"trasparenza"`
 }
 
 // Default sono le impostazioni di partenza.

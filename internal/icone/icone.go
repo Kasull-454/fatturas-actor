@@ -31,13 +31,16 @@ const (
 	Predefinita  = "starred"
 	CartaBianca  = "document-new-from-template"
 	Colori       = "preferences-desktop-color"
+	Trasparenza  = "preferences-desktop-effects"
+	Ricevute     = "document-import"
+	Pagata       = "checkmark"
 )
 
 // Tutte sono i nomi da copiare, con le varianti -symbolic.
 func Tutte() []string {
 	ui := []string{Fatturato, Fatture, Proforma, Carta, Impostazioni, Informazioni, Aggiorna, Cartella, PDF, Esporta,
 		Salva, Elimina, Aggiungi, Rimuovi, Apri, Duplica, Cerca, Svuota, Indietro, Chiudi, Avviso, Cliente, Calendario,
-		Predefinita, CartaBianca, Colori}
+		Predefinita, CartaBianca, Colori, Trasparenza, Ricevute, Pagata}
 	// quelle di libchiyuki (kirigo, controls)
 	lib := []string{"application-menu", "open-menu", "overflow-menu", "sidebar-collapse", "sidebar-expand", "go-home",
 		"dialog-error", "dialog-information", "dialog-positive", "dialog-warning",

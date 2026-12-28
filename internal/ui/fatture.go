@@ -310,6 +310,12 @@ func (u *UI) detailPage(d *archivio.Doc) *kirigo.Page {
 				if d.Dir == archivio.Emessa && ui.Button(c, "Nuovo proforma per il cliente").Clicked() {
 					u.newProforma(d)
 				}
+				if d.Dir == archivio.Ricevuta {
+					on := u.pagata(d)
+					if ui.Checkbox(c, &on, "Pagata").Changed() {
+						u.setPagata(d, on)
+					}
+				}
 			})
 			switch {
 			case makeErr != nil:

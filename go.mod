@@ -1,9 +1,9 @@
 module github.com/Kasull-454/fatturas-actor
 
-go 1.27.5
+go 1.27.3
 
 require (
-	github.com/Kasull-454/libchiyuki v0.5.1
+	github.com/Kasull-454/libchiyuki v0.5.3
 	github.com/egoist/mygo v0.7.3
 	github.com/go-pdf/fpdf v0.9.0
 	golang.org/x/text v0.45.0

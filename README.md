@@ -35,6 +35,10 @@ su base [MyGO](https://github.com/egoist/mygo): finestre, colori, icone e pulsan
     integrazioni (TD16-TD23, TD27-TD29) no.
   - Emesse e ricevute si distinguono dalla tua partita IVA (Impostazioni); se manca, è il cedente più frequente.
   - Conta la data della fattura, non l'incasso.
+- **Ricevute**: le fatture ricevute dell'anno: spese (imponibile, con il confronto con l'anno prima), IVA sugli
+  acquisti, totale; **da pagare**, le scadenze dei pagamenti (dai dati di pagamento dell'XML) dalla più vicina, con
+  quelle scadute in rosso e "Pagata" per segnarle (anche dal dettaglio della fattura; si ricorda nelle
+  impostazioni); i fornitori; l'elenco con la ricerca. Nella barra laterale quante sono scadute o da pagare.
 - **Ulteriore fatturabile**: con dei proforma nell'anno, accanto al fatturato una tile dice quante fatture mancano,
   quanto c'è ancora da fatturare e il fatturato totale quando sarà tutto in pari (se non manca niente: "0 fatture
   mancanti", "in pari"). Un proforma è fatturato quando c'è una fattura emessa allo stesso cliente, dalla sua data in
@@ -52,7 +56,7 @@ su base [MyGO](https://github.com/egoist/mygo): finestre, colori, icone e pulsan
 - **Proforma**: numerazione `PF n/anno`, cliente scelto fra quelli delle fatture emesse (o a mano), righe con IVA o
   natura, rivalsa INPS, ritenuta d'acconto, bollo (con l'avviso sopra 77,47 €), pagamento, note; "Nuovo proforma per
   il cliente" da una fattura copia cliente e righe. Il PDF dice che il documento non ha valore fiscale.
-- **Carta intestata** (menu File → Carta intestata…, `Ctrl+4`): un PDF (la prima pagina) o un'immagine PNG/JPG a pagina intera, con i margini del testo e
+- **Carta intestata** (menu File → Carta intestata…, `Ctrl+5`; le pagine `Ctrl+1`-`Ctrl+4`): un PDF (la prima pagina) o un'immagine PNG/JPG a pagina intera, con i margini del testo e
   l'anteprima; se ne sceglie una per ogni proforma, e una predefinita.
 - **Impostazioni & info**: in fondo alla barra laterale; in cima le informazioni del programma e la modalità di
   dimostrazione. La maschera in cima alla barra la riduce alle icone e la estende (anche `Ctrl+B`).
@@ -70,6 +74,10 @@ avvio, con le date fino a oggi; impostazioni, carta e proforma di prova restano 
 `chiyukiappsrc`; se no uno degli schemi pronti di libchiyuki (Brezza, Brezza scuro, Nord, Gruvbox, Rosé Pine,
 Catppuccin, Dracula, Tokyo Night, Solarized, One Half…) o uno KDE installato. Vale solo per l'app, subito, e si
 ricorda in `stato.json` (anche su Windows, sopra l'aspetto copiato).
+
+**Trasparenza** (accanto): "Usa la trasparenza di sistema" lascia quella dello stile di Plasma (o la scelta per le app
+Chiyuki in `chiyukiappsrc`); "Opaca" toglie trasparenza e sfocatura solo all'app. L'opaco si vede subito; tornare alla
+trasparenza vale dal prossimo avvio, se la finestra è nata opaca (l'app lo dice).
 
 I selettori di file e cartelle sono quelli del sistema: su Linux l'app mette `GTK_USE_PORTAL=1` (se non l'hai già
 impostata), così GTK passa dal portale e su Plasma si apre il selettore di KDE; su Windows MyGO usa già quello di
@@ -109,10 +117,26 @@ Linux, per l'utente (`~/.local/bin/fatturas`, il launcher e l'icona):
 packaging/linux/install.sh
 ```
 
-Windows, da Linux (niente cgo): `dist/windows-amd64/Fattura's Actor.exe`, lo zip, e l'installer se c'è `makensis`
-(pacchetto `mingw32-nsis`):
+Flatpak (`dev.moissanite.fatturasactor`, runtime KDE 6.11): `dist/fatturas-actor-VERSIONE.flatpak`, da installare
+con `flatpak install --user`. Lo script scarica da Flathub l'SDK di KDE e l'estensione Go se mancano; il lavoro sta in
+`~/.cache/fatturas-actor-flatpak`.
 
 ```bash
+packaging/flatpak/build.sh            # il pacchetto
+packaging/flatpak/build.sh --install  # e lo installa per l'utente
+```
+
+Nel sandbox l'app usa le stesse impostazioni della versione nativa (`~/.config/fatturas-actor`) e legge di KDE colori,
+stile, pulsanti e icone; il manifesto le dà la home (le cartelle di fatture, i PDF accanto) e il sistema in sola
+lettura. Le cartelle fuori dalla home si aprono con il selettore di sistema.
+
+Windows, da Linux (niente cgo): `dist/windows-amd64/Fattura's Actor.exe`, lo zip portatile e, con NSIS, l'installer
+(`dist/windows-amd64/fatturas-actor-setup-VERSIONE-amd64.exe`, con disinstallazione). Su un Fedora atomico
+`makensis` può stare in un distrobox con Go: se non c'è sul sistema, lo script fa la build di MyGO là
+(`FATTURAS_NSIS_BOX`, di solito `my-distrobox`).
+
+```bash
+distrobox enter my-distrobox -- sudo dnf install -y mingw32-nsis golang   # una volta
 packaging/windows/build.sh
 ```
 

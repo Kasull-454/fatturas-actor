@@ -315,6 +315,77 @@ func TestSchema(t *testing.T) {
 	}
 }
 
+func TestTrasparenza(t *testing.T) {
+	u := testUI(t)
+	defer kde.SetTransparency(kde.TransparencyUnset)
+	u.open("impostazioni")
+	tt := ui.NewTester(u.View, 1300, 1100)
+	frames(tt, 2)
+	if !tt.HasText("Trasparenza") || !tt.HasText(trasparenzaSistema) {
+		t.Fatalf("niente scelta: %v", tt.Texts())
+	}
+	u.setTrasparenza(true)
+	if s := kde.Current(); s.Transparency != kde.TransparencyOpaque || s.TransparencyFrom != kde.FromApp {
+		t.Fatalf("trasparenza %v da %q", s.Transparency, s.TransparencyFrom)
+	}
+	if op := u.App.Opacity(); op != 1 {
+		t.Errorf("opacità %v", op)
+	}
+	if st, _ := u.Real.LoadStato(); st.Trasparenza != "opaque" {
+		t.Errorf("non salvata: %q", st.Trasparenza)
+	}
+	// al prossimo avvio la rimette, prima della finestra
+	kde.SetTransparency(kde.TransparencyUnset)
+	New(u.Real)
+	if kde.Current().Transparency != kde.TransparencyOpaque {
+		t.Error("non rimessa all'avvio")
+	}
+	u.setTrasparenza(false)
+	if s := kde.Current(); s.TransparencyFrom == kde.FromApp {
+		t.Errorf("ancora quella dell'app: %+v", s.TransparencyFrom)
+	}
+	if st, _ := u.Real.LoadStato(); st.Trasparenza != "" {
+		t.Errorf("salvata %q", st.Trasparenza)
+	}
+}
+
+func TestRicevute(t *testing.T) {
+	u := demoUI(t)
+	u.demoOn = false
+	a := u.Archivio()
+	sc, _, _, _ := u.daPagare(a)
+	if len(sc) == 0 || len(sc) > 6 {
+		t.Fatalf("da pagare %d: le vecchie della demo dovrebbero essere pagate", len(sc))
+	}
+	u.open("ricevute")
+	tt := ui.NewTester(u.View, 1300, 1400)
+	frames(tt, 3)
+	for _, want := range []string{"Spese " + itoa(u.Now().Year()), "Da pagare", "Fornitori", "Telefonia Finta S.p.A.", "Pagata"} {
+		if !tt.HasText(want) {
+			t.Errorf("manca %q: %v", want, tt.Texts())
+		}
+	}
+	if !strings.Contains(u.ricevuteSub(a), "da pagare") && !strings.Contains(u.ricevuteSub(a), "scadut") {
+		t.Errorf("sottotitolo %q", u.ricevuteSub(a))
+	}
+	// "Pagata" sulla prima: una in meno, e resta segnata
+	if err := tt.Click("Pagata"); err != nil {
+		t.Fatal(err)
+	}
+	frames(tt, 2)
+	if left, _, _, _ := u.daPagare(a); len(left) != len(sc)-1 {
+		t.Fatalf("dopo Pagata: %d, prima %d", len(left), len(sc))
+	}
+	if s, _ := u.Store.Load(); s.Pagate[sc[0].Doc.Chiave()] == "" {
+		t.Error("non salvata")
+	}
+	// e dal dettaglio si toglie
+	u.setPagata(sc[0].Doc, false)
+	if left, _, _, _ := u.daPagare(a); len(left) != len(sc) {
+		t.Error("non tolta")
+	}
+}
+
 func TestSnapshots(t *testing.T) {
 	out := os.Getenv("SNAP_OUT")
 	if out == "" {
@@ -342,6 +413,8 @@ func TestSnapshots(t *testing.T) {
 		{"cartella", 1300, 800, nil},
 		{"schema-nord", 1300, 900, func(u *UI) { u.setSchema("nord"); u.open("impostazioni") }},
 		{"schema-rosepine-dawn", 1300, 800, func(u *UI) { u.setSchema("rose-pine-dawn") }},
+		{"opaca", 1300, 1100, func(u *UI) { u.setTrasparenza(true); u.open("impostazioni") }},
+		{"demo-ricevute", 1300, 1300, nil},
 	}
 	for _, s := range shots {
 		var u *UI
@@ -352,6 +425,10 @@ func TestSnapshots(t *testing.T) {
 			u = demoUI(t)
 			u.demoOn = false
 			u.open("impostazioni")
+		case "demo-ricevute":
+			u = demoUI(t)
+			u.demoOn = false
+			u.open("ricevute")
 		case "demo-fatturato":
 			u = demoUI(t)
 			u.demoOn = false
@@ -375,5 +452,6 @@ func TestSnapshots(t *testing.T) {
 		png.Encode(f, tt.Image())
 		f.Close()
 		kde.SetScheme(nil)
+		kde.SetTransparency(kde.TransparencyUnset)
 	}
 }

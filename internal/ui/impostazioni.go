@@ -25,6 +25,7 @@ func (u *UI) impostazioniPage() *kirigo.Page {
 			u.infoCard(c, pc)
 			u.demoCard(c, pc)
 			u.schemaCard(c, pc)
+			u.trasparenzaCard(c, pc)
 			d := &u.draft
 			a := u.Archivio()
 			folder := func(label string, v *string, placeholder, title string) {

@@ -141,6 +141,14 @@ func Prepara(dir string, now time.Time) (*settings.Store, error) {
 		MargineAlto: 48, MargineBasso: 28, MargineSx: 18, MargineDx: 18}}
 	s.CartaPredefinita = cartaID
 	s.ProssimoProforma = map[string]int{anno: 4}
+	// le ricevute di più di un mese fa sono pagate; le ultime no
+	s.Pagate = map[string]string{}
+	for _, d := range ricevuteDemo(now) {
+		if d.data.Before(now.AddDate(0, 0, -35)) {
+			key := "IT" + d.da.PIVA + "|" + d.tipo + "|" + d.numero + "|" + d.data.Format("2006-01-02")
+			s.Pagate[key] = d.data.AddDate(0, 0, 20).Format("2006-01-02")
+		}
+	}
 	pf := proforma.Store{Dir: st.ProformaDir()}
 	for i, p := range proformaDemo(now) {
 		p.Numero = proforma.Numero(i+1, now.Year())
@@ -256,6 +264,21 @@ func Fatture(now time.Time) map[string]string {
 		}
 	}
 
+	ricevute := ricevuteDemo(now)
+	out := map[string]string{}
+	for i, d := range append(emesse, ricevute...) {
+		out[fmt.Sprintf("IT%s_%05d.xml", d.da.PIVA, i+1)] = d.xml()
+	}
+	return out
+}
+
+// ricevuteDemo sono le bollette del telefono e gli acquisti di colori,
+// dall'inizio dell'anno scorso a now (un generatore loro, così Prepara le
+// ritrova uguali per segnare pagate le vecchie).
+func ricevuteDemo(now time.Time) []doc {
+	rng := rand.New(rand.NewPCG(7, 2026))
+	start := time.Date(now.Year()-1, 1, 1, 0, 0, 0, 0, time.Local)
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.Local)
 	var ricevute []doc
 	for m := start; !m.After(today); m = m.AddDate(0, 1, 0) {
 		d := m.AddDate(0, 0, 4)
@@ -277,11 +300,7 @@ func Fatture(now time.Time) map[string]string {
 		}
 	}
 
-	out := map[string]string{}
-	for i, d := range append(emesse, ricevute...) {
-		out[fmt.Sprintf("IT%s_%05d.xml", d.da.PIVA, i+1)] = d.xml()
-	}
-	return out
+	return ricevute
 }
 
 func perm(rng *rand.Rand, l []lavoro, n int) []lavoro {

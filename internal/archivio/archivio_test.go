@@ -87,3 +87,37 @@ func TestCents(t *testing.T) {
 		t.Errorf("Number: %s", s)
 	}
 }
+
+func TestSpeseScadenze(t *testing.T) {
+	a := Leggi("../../testdata/archivio", true, "")
+	var ric []*Doc
+	for _, d := range a.Docs {
+		if d.Dir == Ricevuta {
+			ric = append(ric, d)
+		}
+	}
+	if len(ric) == 0 {
+		t.Fatal("nessuna ricevuta nei dati di prova")
+	}
+	y := ric[0].Data.Year()
+	s := a.Spese(y, time.Date(y, 12, 31, 0, 0, 0, 0, time.Local))
+	if s.Totali.Fatture == 0 || len(s.Fornitori) == 0 || s.Totali.Totale <= 0 {
+		t.Fatalf("spese %+v", s.Totali)
+	}
+	sc := a.Scadenze(nil)
+	if len(sc) == 0 {
+		t.Fatal("nessuna scadenza")
+	}
+	for i := 1; i < len(sc); i++ {
+		if !sc[i].Data.IsZero() && !sc[i-1].Data.IsZero() && sc[i].Data.Before(sc[i-1].Data) {
+			t.Fatal("scadenze non in ordine")
+		}
+	}
+	// segnate pagate, spariscono
+	if left := a.Scadenze(func(*Doc) bool { return true }); len(left) != 0 {
+		t.Fatalf("restano %d", len(left))
+	}
+	if ric[0].Chiave() == "" || ric[0].Chiave() == ric[len(ric)-1].Chiave() && len(ric) > 1 {
+		t.Error("chiave")
+	}
+}

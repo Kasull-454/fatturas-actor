@@ -58,3 +58,12 @@ func TestDialoghi(t *testing.T) {
 		t.Errorf("GTK_USE_PORTAL=%q", v)
 	}
 }
+
+func TestScelte(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "chiyukiappsrc")
+	os.WriteFile(f, []byte("[General]\nColorScheme=nord\n\n[App][fatturas-actor]\nHiddenButtons=F\nTransparency=opaque\n"), 0o644)
+	got := scelte(f)
+	if got[[2]string{"General", "ColorScheme"}] != "nord" || got[[2]string{"App][fatturas-actor", "Transparency"}] != "opaque" || len(got) != 2 {
+		t.Fatalf("%v", got)
+	}
+}

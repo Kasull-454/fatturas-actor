@@ -276,7 +276,7 @@ func safeName(s string) string {
 
 func (u *UI) editorPage() *kirigo.Page {
 	return &kirigo.Page{Title: "Proforma " + u.edit.p.Numero, Key: "editor",
-		Actions: []kirigo.Action{{Text: "Chiudi", Icon: icone.Chiudi, Do: func() { u.edit = editState{}; u.App.Pages.PopTo(0); u.invalidate() }}},
+		Actions: []kirigo.Action{{Text: "Chiudi vista laterale", Icon: icone.Chiudi, Do: func() { u.edit = editState{}; u.App.Pages.PopTo(0); u.invalidate() }}},
 		Content: u.editorContent}
 }
 

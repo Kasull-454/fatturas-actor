@@ -81,13 +81,12 @@ type Stato struct {
 	// Demo mostra i dati di dimostrazione al posto dei tuoi.
 	Demo           bool `json:"demo"`
 	SidebarRidotta bool `json:"sidebar_ridotta"`
-	// Schema è lo schema colori scelto: l'ID di uno schema pronto di
-	// libchiyuki ("nord") o di uno KDE installato; vuoto, quello del
-	// sistema (chiyukiappsrc o Plasma).
-	Schema string `json:"schema"`
-	// Trasparenza è la trasparenza scelta: "opaque" la toglie; vuota,
-	// quella del sistema (chiyukiappsrc o lo stile di Plasma).
-	Trasparenza string `json:"trasparenza"`
+	// Schema e Trasparenza sono le scelte di una volta (o quelle di
+	// partenza, Brezza e opaca): l'app le porta in chiyukiappsrc
+	// ([App][fatturas-actor] ColorScheme e Transparency), dove stanno le
+	// scelte di tutte le app Chiyuki, e qui le svuota.
+	Schema      string `json:"schema,omitempty"`
+	Trasparenza string `json:"trasparenza,omitempty"`
 }
 
 // Default sono le impostazioni di partenza.
@@ -163,17 +162,24 @@ func (st *Store) StatoFile() string { return filepath.Join(st.Base(), "stato.jso
 // DemoDir è la cartella dei dati di dimostrazione, con le loro impostazioni.
 func (st *Store) DemoDir() string { return filepath.Join(st.Base(), "demo") }
 
-// LoadStato legge lo stato; senza file, la modalità di dimostrazione è
-// attiva.
+// StatoDefault è lo stato di partenza: la modalità di dimostrazione attiva,
+// e da portare in chiyukiappsrc lo schema Brezza e la finestra opaca
+// (uguale ovunque, anche su Windows, dove la trasparenza senza sfocatura
+// non rende).
+func StatoDefault() Stato { return Stato{Demo: true, Schema: "breeze", Trasparenza: "opaque"} }
+
+// LoadStato legge lo stato; senza file, StatoDefault.
 func (st *Store) LoadStato() (Stato, error) {
-	s := Stato{Demo: true}
 	data, err := os.ReadFile(st.StatoFile())
 	if errors.Is(err, fs.ErrNotExist) {
-		return s, nil
+		return StatoDefault(), nil
 	}
 	if err != nil {
-		return s, err
+		return StatoDefault(), err
 	}
+	// con il file, solo quello che dice: le scelte di partenza (Brezza,
+	// opaca) valgono la prima volta, non ogni volta che mancano
+	s := Stato{Demo: true}
 	err = json.Unmarshal(data, &s)
 	return s, err
 }

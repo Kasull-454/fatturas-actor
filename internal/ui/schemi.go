@@ -60,22 +60,9 @@ func trovaSchema(id string) (schema, bool) {
 	return schema{}, false
 }
 
-// applySchema dà all'app lo schema scelto, o quello del sistema.
-func (u *UI) applySchema() {
-	if s, ok := trovaSchema(u.Stato.Schema); ok && u.Stato.Schema != "" {
-		kde.SetScheme(&s.sc)
-	} else {
-		kde.SetScheme(nil)
-	}
-	u.invalidate()
-}
-
-// setSchema sceglie lo schema id ("" il sistema) e lo ricorda.
-func (u *UI) setSchema(id string) {
-	u.Stato.Schema = id
-	u.saveStato()
-	u.applySchema()
-}
+// setSchema sceglie lo schema id ("" quello del sistema) per l'app, in
+// chiyukiappsrc.
+func (u *UI) setSchema(id string) { u.writeAppPref(keySchema, id) }
 
 // schemaCard è il selettore dello schema colori, con i suoi colori.
 func (u *UI) schemaCard(c *ui.Context, pc *kirigo.PageContext) {
@@ -87,14 +74,14 @@ func (u *UI) schemaCard(c *ui.Context, pc *kirigo.PageContext) {
 			}
 			ui.Column(c).Gap(2).Grow(1).Shrink(1).MinWidth(200).Children(func() {
 				ui.Text(c, "Schema colori").Bold()
-				ui.Text(c, "Quello del sistema segue Plasma (o la scelta per le app Chiyuki); gli altri valgono solo per "+Nome+".").
-					FontSize(12.5).TextColor(p.MutedText)
+				ui.Text(c, schemaNota(kde.Current())).FontSize(12.5).TextColor(p.MutedText)
 			})
+			scelto, _ := appPref(keySchema)
 			labels := []string{schemaSistema}
 			sel := schemaSistema
 			for _, s := range schemi() {
 				labels = append(labels, s.nome)
-				if s.id == u.Stato.Schema {
+				if s.id == scelto {
 					sel = s.nome
 				}
 			}
@@ -115,4 +102,15 @@ func (u *UI) schemaCard(c *ui.Context, pc *kirigo.PageContext) {
 			}
 		})
 	})
+}
+
+// schemaNota dice lo schema in uso e chi l'ha scelto.
+func schemaNota(s kde.Settings) string {
+	if v, ok := appPref(keySchema); ok && v != "" {
+		return "Scelto per " + Nome + " (in chiyukiappsrc); \"" + schemaSistema + "\" torna alla scelta comune."
+	}
+	if s.SchemeFrom == kde.FromPrefs {
+		return "Quello scelto per tutte le app Chiyuki: " + s.ColorScheme + "."
+	}
+	return "Quello di Plasma; gli altri valgono solo per " + Nome + "."
 }

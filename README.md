@@ -70,14 +70,21 @@ di credito), le bollette e gli acquisti ricevuti, tre proforma (uno già fattura
 `~/.config/fatturas-actor/demo`, con impostazioni loro: i tuoi dati non si toccano. Le fatture si rifanno a ogni
 avvio, con le date fino a oggi; impostazioni, carta e proforma di prova restano come li lasci.
 
+Al primo avvio l'app usa lo schema **Brezza** e la finestra **opaca**; si cambiano in Impostazioni & info.
+
 **Schema colori** (Impostazioni & info): "Come il sistema" segue Plasma, o la scelta per le app Chiyuki in
 `chiyukiappsrc`; se no uno degli schemi pronti di libchiyuki (Brezza, Brezza scuro, Nord, Gruvbox, Rosé Pine,
-Catppuccin, Dracula, Tokyo Night, Solarized, One Half…) o uno KDE installato. Vale solo per l'app, subito, e si
-ricorda in `stato.json` (anche su Windows, sopra l'aspetto copiato).
+Catppuccin, Dracula, Tokyo Night, Solarized, One Half…) o uno KDE installato. Vale solo per l'app, subito.
 
 **Trasparenza** (accanto): "Usa la trasparenza di sistema" lascia quella dello stile di Plasma (o la scelta per le app
 Chiyuki in `chiyukiappsrc`); "Opaca" toglie trasparenza e sfocatura solo all'app. L'opaco si vede subito; tornare alla
 trasparenza vale dal prossimo avvio, se la finestra è nata opaca (l'app lo dice).
+
+Le due scelte stanno, come per tutte le app Chiyuki, in `~/.config/chiyukiappsrc`, nel gruppo `[App][fatturas-actor]`
+(`ColorScheme=`, `Transparency=`, scritte con `kde.WritePref` di libchiyuki); "Come il sistema" e "Usa la trasparenza
+di sistema" tolgono la chiave, e vale la scelta comune di `[General]`, poi Plasma. Le versioni di prima le tenevano in
+`stato.json`: al primo avvio passano in `chiyukiappsrc`. Su Windows il file è nella copia dell'aspetto, e una copia
+nuova (un aggiornamento) non le perde.
 
 I selettori di file e cartelle sono quelli del sistema: su Linux l'app mette `GTK_USE_PORTAL=1` (se non l'hai già
 impostata), così GTK passa dal portale e su Plasma si apre il selettore di KDE; su Windows MyGO usa già quello di

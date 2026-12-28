@@ -11,10 +11,14 @@ var (
 		`<g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">` +
 		`<path d="M12.2 3.7A5 5 0 1 0 12.2 12.3"/><path d="M2.6 6.8H9"/><path d="M2.6 9.2H9"/></g></svg>`))
 
-	// Maschera è la maschera della commedia, il logo della barra laterale.
+	// Maschera è la maschera della commedia con due euro per occhi, come
+	// nell'icona dell'app: il logo della barra laterale. Gli euro sono buchi
+	// (una maschera SVG), così si vede lo sfondo della barra.
 	Maschera = ui.MustParseSVG([]byte(`<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">` +
-		`<path fill="currentColor" fill-rule="evenodd" d="M2.5 2.2C5.8 0.9 10.2 0.9 13.5 2.2C13.9 6.8 13 11.4 8 14.8C3 11.4 2.1 6.8 2.5 2.2Z` +
-		`M3.9 6.7Q5.4 3.9 6.9 6.7Q5.4 5.6 3.9 6.7Z` +
-		`M9.1 6.7Q10.6 3.9 12.1 6.7Q10.6 5.6 9.1 6.7Z` +
-		`M4.5 8.7Q8 13.4 11.5 8.7Q8 10.2 4.5 8.7Z"/></svg>`))
+		`<defs><mask id="occhi" maskUnits="userSpaceOnUse" x="0" y="0" width="16" height="16">` +
+		`<rect width="16" height="16" fill="#fff"/>` +
+		`<g fill="none" stroke="#000" stroke-width="0.9" stroke-linecap="round">` +
+		`<path d="M7.10 3.90A2 2 0 1 0 7.10 7.30"/><path d="M3.30 5.10H6.50"/><path d="M3.30 6.30H6.50"/><path d="M12.00 3.90A2 2 0 1 0 12.00 7.30"/><path d="M8.20 5.10H11.40"/><path d="M8.20 6.30H11.40"/></g></mask></defs>` +
+		`<path fill="currentColor" fill-rule="evenodd" mask="url(#occhi)" d="M2.5 2.2C5.8 0.9 10.2 0.9 13.5 2.2C13.9 6.8 13 11.4 8 14.8C3 11.4 2.1 6.8 2.5 2.2Z` +
+		`M4.5 8.9Q8 13.4 11.5 8.9Q8 10.4 4.5 8.9Z"/></svg>`))
 )

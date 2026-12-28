@@ -21,6 +21,7 @@ import (
 	"path"
 	"path/filepath"
 	"sort"
+	"strings"
 )
 
 // Dir è la cartella della copia dentro il modulo, per lo strumento che la
@@ -67,6 +68,38 @@ func extract(snap fs.FS, dst string) (string, error) {
 		}
 	}
 	return dst, os.WriteFile(filepath.Join(dst, ".stamp"), []byte(sum), 0o644)
+}
+
+// tenute sono le scelte di chiyukiappsrc che l'utente fa nell'app (schema
+// colori e trasparenza, con kde.WritePref): una copia nuova non le perde.
+var tenute = []string{"ColorScheme", "Transparency"}
+
+// scelte legge da un chiyukiappsrc le chiavi tenute, per gruppo come
+// kde.WritePref lo vuole ("General", "App][id").
+func scelte(file string) map[[2]string]string {
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return nil
+	}
+	out := map[[2]string]string{}
+	group := ""
+	for _, l := range strings.Split(string(b), "\n") {
+		l = strings.TrimSpace(l)
+		if strings.HasPrefix(l, "[") && strings.HasSuffix(l, "]") {
+			group = l[1 : len(l)-1]
+			continue
+		}
+		k, v, ok := strings.Cut(l, "=")
+		if !ok || group == "" {
+			continue
+		}
+		for _, t := range tenute {
+			if strings.TrimSpace(k) == t {
+				out[[2]string{group, t}] = strings.TrimSpace(v)
+			}
+		}
+	}
+	return out
 }
 
 // env sono le variabili che fanno leggere a libchiyuki la copia in dir.

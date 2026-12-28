@@ -16,25 +16,14 @@ const (
 	trasparenzaOpaca   = "Opaca"
 )
 
-// applyTrasparenza dà all'app la trasparenza scelta: opaca, o quella del
-// sistema (l'app non sceglie).
-func (u *UI) applyTrasparenza() {
-	if t, ok := kde.ParseTransparency(u.Stato.Trasparenza); ok && t == kde.TransparencyOpaque {
-		kde.SetTransparency(kde.TransparencyOpaque)
-	} else {
-		kde.SetTransparency(kde.TransparencyUnset)
-	}
-	u.invalidate()
-}
-
-// setTrasparenza sceglie la trasparenza (opaca o no) e la ricorda.
+// setTrasparenza sceglie la trasparenza dell'app, in chiyukiappsrc: opaca,
+// o "" che eredita la scelta comune e il sistema.
 func (u *UI) setTrasparenza(opaca bool) {
-	u.Stato.Trasparenza = ""
+	v := ""
 	if opaca {
-		u.Stato.Trasparenza = kde.TransparencyOpaque.String()
+		v = kde.TransparencyOpaque.String()
 	}
-	u.saveStato()
-	u.applyTrasparenza()
+	u.writeAppPref(keyTrasparenza, v)
 }
 
 // trasparenzaCard è la scelta della trasparenza, accanto allo schema
@@ -52,7 +41,7 @@ func (u *UI) trasparenzaCard(c *ui.Context, pc *kirigo.PageContext) {
 				ui.Text(c, trasparenzaNota(cur)).FontSize(12.5).TextColor(p.MutedText)
 			})
 			sel := trasparenzaSistema
-			if u.Stato.Trasparenza == kde.TransparencyOpaque.String() {
+			if v, _ := appPref(keyTrasparenza); v == kde.TransparencyOpaque.String() {
 				sel = trasparenzaOpaca
 			}
 			if ui.Select(c, &sel, []string{trasparenzaSistema, trasparenzaOpaca}).Label("Trasparenza").MinWidth(240).Changed() {
@@ -70,12 +59,18 @@ func (u *UI) trasparenzaCard(c *ui.Context, pc *kirigo.PageContext) {
 // trasparenzaNota dice la trasparenza in uso e chi l'ha scelta.
 func trasparenzaNota(s kde.Settings) string {
 	switch {
-	case s.TransparencyFrom == kde.FromApp:
-		return "Opaca per " + Nome + ": niente trasparenza né sfocatura dietro la finestra."
+	case appOwn(keyTrasparenza) && s.Transparency == kde.TransparencyOpaque:
+		return "Opaca per " + Nome + " (in chiyukiappsrc): niente trasparenza né sfocatura dietro la finestra."
 	case s.TransparencyFrom == kde.FromPrefs && s.Transparency == kde.TransparencyOpaque:
-		return "Ora opaca: è la scelta per le app Chiyuki in chiyukiappsrc."
+		return "Ora opaca: è la scelta per tutte le app Chiyuki."
 	case s.TransparencyFrom == kde.FromPrefs:
-		return "Ora quella dello stile: è la scelta per le app Chiyuki in chiyukiappsrc."
+		return "Ora quella dello stile: è la scelta per tutte le app Chiyuki."
 	}
 	return "Quella dello stile di Plasma (trasparente con Aurora, per esempio); Opaca la toglie solo a " + Nome + "."
+}
+
+// appOwn dice se il gruppo dell'app ha una sua scelta per key.
+func appOwn(key string) bool {
+	v, ok := appPref(key)
+	return ok && v != ""
 }

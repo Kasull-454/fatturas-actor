@@ -84,13 +84,12 @@ func New(st *settings.Store) *UI {
 		u.setStatus("Stato non leggibile: "+err.Error(), true)
 	}
 	u.Stato = stato
-	kde.SetAppID(settings.AppID) // la scelta dell'utente per l'app in chiyukiappsrc, dal primo frame
-	u.applySchema()
-	u.applyTrasparenza() // prima della finestra: opaca, nasce opaca
+	kde.SetAppID(settings.AppID) // la scelta per l'app in chiyukiappsrc, dal primo frame
+	u.migraPrefs()               // prima della finestra: opaca, nasce opaca
 	u.App.Title = Nome
 	u.App.AppID = settings.AppID
 	// la maschera in cima alla barra la riduce e la estende
-	u.App.Sidebar = kirigo.Sidebar{Collapsible: true, Collapsed: stato.SidebarRidotta, Logo: icone.Maschera,
+	u.App.Sidebar = kirigo.Sidebar{Collapsible: true, Collapsed: stato.SidebarRidotta, Logo: icone.Maschera, LogoSize: 24,
 		Title: Nome, Footer: u.sidebarFooter,
 		OnToggle: func(collapsed bool) { u.Stato.SidebarRidotta = collapsed; u.saveStato() }}
 	u.anno = u.Now().Year()

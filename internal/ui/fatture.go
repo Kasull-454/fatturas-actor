@@ -286,7 +286,7 @@ func (u *UI) detailPage(d *archivio.Doc) *kirigo.Page {
 	var made string
 	var makeErr error
 	return &kirigo.Page{Title: tipoBreve(d.Tipo) + " " + d.Num, Key: "doc-" + d.Path + "#" + itoa(d.Body),
-		Actions: []kirigo.Action{{Text: "Chiudi", Icon: icone.Chiudi, Do: func() { u.App.Pages.PopTo(0); u.invalidate() }}},
+		Actions: []kirigo.Action{{Text: "Chiudi vista laterale", Icon: icone.Chiudi, Do: func() { u.App.Pages.PopTo(0); u.invalidate() }}},
 		Content: func(c *ui.Context, pc *kirigo.PageContext) {
 			p := pc.Palette
 			kirigo.Heading(c, pc, fattura.Desc(fattura.TipiDocumento, d.Tipo), 2)

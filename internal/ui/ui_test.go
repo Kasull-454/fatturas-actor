@@ -25,6 +25,7 @@ func testUI(t *testing.T) *UI {
 		// i pulsanti nella disposizione Chiyuki, qualunque sia il desktop
 		t.Setenv("XDG_CURRENT_DESKTOP", "GNOME")
 	}
+	isolaPrefs(t)
 	dir := t.TempDir()
 	st := &settings.Store{Dir: dir}
 	abs, _ := filepath.Abs(testArchive)
@@ -123,12 +124,28 @@ func TestProforma(t *testing.T) {
 	}
 }
 
+// isolaPrefs fa leggere e scrivere a libchiyuki un chiyukiappsrc di prova,
+// non quello dell'utente.
+func isolaPrefs(t *testing.T) {
+	t.Helper()
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	kde.Refresh()
+	t.Cleanup(kde.Refresh)
+}
+
+// prefsFile è il chiyukiappsrc di prova.
+func prefsFile() string {
+	b, _ := os.ReadFile(filepath.Join(os.Getenv("XDG_CONFIG_HOME"), kde.PrefsFile))
+	return string(b)
+}
+
 // demoUI è la finestra al primo avvio: la modalità di dimostrazione.
 func demoUI(t *testing.T) *UI {
 	t.Helper()
 	if os.Getenv("SNAP_KDE") == "" {
 		t.Setenv("XDG_CURRENT_DESKTOP", "GNOME")
 	}
+	isolaPrefs(t)
 	u := New(&settings.Store{Dir: t.TempDir()})
 	u.Sync = true
 	u.Reload()
@@ -137,6 +154,10 @@ func demoUI(t *testing.T) *UI {
 
 func TestDemo(t *testing.T) {
 	u := demoUI(t)
+	// al primo avvio: Brezza e opaca
+	if s := kde.Current(); s.ColorScheme != "Breeze" || s.Transparency != kde.TransparencyOpaque {
+		t.Errorf("predefiniti: schema %q, trasparenza %v", s.ColorScheme, s.Transparency)
+	}
 	if !u.Stato.Demo || !u.demoOn || u.Store == u.Real {
 		t.Fatalf("niente dimostrazione: %+v", u.Stato)
 	}
@@ -272,7 +293,6 @@ func TestFatturabile(t *testing.T) {
 
 func TestSchema(t *testing.T) {
 	u := testUI(t)
-	defer kde.SetScheme(nil)
 	prima := u.App.Palette().View
 	u.open("impostazioni")
 	tt := ui.NewTester(u.View, 1300, 1000)
@@ -281,26 +301,33 @@ func TestSchema(t *testing.T) {
 		t.Fatalf("niente selettore: %v", tt.Texts())
 	}
 	u.setSchema("nord")
-	if s := kde.Current(); s.SchemeFrom != kde.FromApp || s.ColorScheme != "Nord" {
+	if f := prefsFile(); !strings.Contains(f, "[App][fatturas-actor]") || !strings.Contains(f, "ColorScheme=nord") {
+		t.Fatalf("chiyukiappsrc:\n%s", f)
+	}
+	if s := kde.Current(); s.SchemeFrom != kde.FromPrefs || s.ColorScheme != "Nord" {
 		t.Fatalf("schema %q da %q", s.ColorScheme, s.SchemeFrom)
 	}
 	nord, _ := kde.SchemeByID("nord")
 	if v := u.App.Palette().View; v == prima || v != ui.RGB(nord.View.R, nord.View.G, nord.View.B) {
 		t.Errorf("la palette non è quella di Nord: %v", v)
 	}
-	if st, _ := u.Real.LoadStato(); st.Schema != "nord" {
-		t.Error("schema non salvato")
+	if st, _ := u.Real.LoadStato(); st.Schema != "" {
+		t.Error("lo schema non deve stare nello stato")
 	}
-	// al prossimo avvio lo rimette
-	kde.SetScheme(nil)
-	u2 := New(u.Real)
-	_ = u2
-	if kde.Current().SchemeFrom != kde.FromApp {
-		t.Error("non rimesso all'avvio")
-	}
+	// "del sistema": la chiave va via, e si eredita
 	u.setSchema("")
-	if kde.Current().SchemeFrom == kde.FromApp {
+	if strings.Contains(prefsFile(), "ColorScheme") {
+		t.Errorf("chiave rimasta:\n%s", prefsFile())
+	}
+	if kde.Current().SchemeFrom == kde.FromPrefs {
 		t.Error("ancora quello dell'app")
+	}
+	// una scelta comune in [General] arriva anche qui
+	if err := kde.WritePref("General", "ColorScheme", "gruvbox-dark"); err != nil {
+		t.Fatal(err)
+	}
+	if s := kde.Current(); s.SchemeFrom != kde.FromPrefs || !strings.HasPrefix(s.ColorScheme, "Gruvbox") {
+		t.Errorf("la scelta comune non vale: %q da %q", s.ColorScheme, s.SchemeFrom)
 	}
 	// tutti i nomi in italiano dove servono, e niente doppioni
 	seen := map[string]bool{}
@@ -317,7 +344,6 @@ func TestSchema(t *testing.T) {
 
 func TestTrasparenza(t *testing.T) {
 	u := testUI(t)
-	defer kde.SetTransparency(kde.TransparencyUnset)
 	u.open("impostazioni")
 	tt := ui.NewTester(u.View, 1300, 1100)
 	frames(tt, 2)
@@ -325,27 +351,42 @@ func TestTrasparenza(t *testing.T) {
 		t.Fatalf("niente scelta: %v", tt.Texts())
 	}
 	u.setTrasparenza(true)
-	if s := kde.Current(); s.Transparency != kde.TransparencyOpaque || s.TransparencyFrom != kde.FromApp {
+	if !strings.Contains(prefsFile(), "Transparency=opaque") {
+		t.Fatalf("chiyukiappsrc:\n%s", prefsFile())
+	}
+	if s := kde.Current(); s.Transparency != kde.TransparencyOpaque || s.TransparencyFrom != kde.FromPrefs {
 		t.Fatalf("trasparenza %v da %q", s.Transparency, s.TransparencyFrom)
 	}
 	if op := u.App.Opacity(); op != 1 {
 		t.Errorf("opacità %v", op)
 	}
-	if st, _ := u.Real.LoadStato(); st.Trasparenza != "opaque" {
-		t.Errorf("non salvata: %q", st.Trasparenza)
-	}
-	// al prossimo avvio la rimette, prima della finestra
-	kde.SetTransparency(kde.TransparencyUnset)
-	New(u.Real)
-	if kde.Current().Transparency != kde.TransparencyOpaque {
-		t.Error("non rimessa all'avvio")
-	}
 	u.setTrasparenza(false)
-	if s := kde.Current(); s.TransparencyFrom == kde.FromApp {
-		t.Errorf("ancora quella dell'app: %+v", s.TransparencyFrom)
+	if strings.Contains(prefsFile(), "Transparency") {
+		t.Errorf("chiave rimasta:\n%s", prefsFile())
 	}
-	if st, _ := u.Real.LoadStato(); st.Trasparenza != "" {
-		t.Errorf("salvata %q", st.Trasparenza)
+	if s := kde.Current(); s.Transparency == kde.TransparencyOpaque {
+		t.Error("ancora opaca")
+	}
+}
+
+// La prima volta lo stato di una volta (o quello di partenza) va in
+// chiyukiappsrc, senza coprire una scelta che c'è già, e lo stato si svuota.
+func TestMigraPrefs(t *testing.T) {
+	isolaPrefs(t)
+	st := &settings.Store{Dir: t.TempDir()}
+	if err := st.SaveStato(settings.Stato{Schema: "nord", Trasparenza: "opaque"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := kde.WritePref("App][fatturas-actor", "ColorScheme", "dracula"); err != nil {
+		t.Fatal(err)
+	}
+	New(st)
+	f := prefsFile()
+	if !strings.Contains(f, "ColorScheme=dracula") || !strings.Contains(f, "Transparency=opaque") {
+		t.Fatalf("chiyukiappsrc:\n%s", f)
+	}
+	if s, _ := st.LoadStato(); s.Schema != "" || s.Trasparenza != "" {
+		t.Errorf("stato non svuotato: %+v", s)
 	}
 }
 
@@ -451,7 +492,5 @@ func TestSnapshots(t *testing.T) {
 		}
 		png.Encode(f, tt.Image())
 		f.Close()
-		kde.SetScheme(nil)
-		kde.SetTransparency(kde.TransparencyUnset)
 	}
 }

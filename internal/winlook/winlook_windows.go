@@ -7,6 +7,8 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+
+	"github.com/Kasull-454/libchiyuki/kde"
 )
 
 //go:embed all:snapshot
@@ -22,12 +24,20 @@ func Apply() {
 			return
 		}
 	}
-	dir, err := extract(sub(snapshot), filepath.Join(base, "fatturas-actor", "look"))
+	dst := filepath.Join(base, "fatturas-actor", "look")
+	old := scelte(filepath.Join(dst, "config", kde.PrefsFile)) // prima che una copia nuova le cancelli
+	dir, err := extract(sub(snapshot), dst)
 	if err != nil {
 		log.Printf("fatturas: aspetto di Plasma non disponibile: %v", err)
 		return
 	}
 	for k, v := range env(dir) {
 		os.Setenv(k, v)
+	}
+	kde.Refresh()
+	for gk, v := range old {
+		if got, _ := kde.ReadConfig(kde.PrefsFile).Get(gk[0], gk[1]); got != v {
+			kde.WritePref(gk[0], gk[1], v)
+		}
 	}
 }

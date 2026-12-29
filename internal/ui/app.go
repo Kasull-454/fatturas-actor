@@ -159,6 +159,10 @@ func (u *UI) saveStato() {
 // NewWindow apre la finestra, con il menu dell'app, e legge la cartella.
 func (u *UI) NewWindow() *mygo.Window {
 	u.App.Menu = u.menu()
+	// il menu dell'app (l'hamburger) in alto a sinistra delle pagine, accanto
+	// alla barra laterale, come nelle app libchiyuki: non fra i pulsanti della
+	// finestra nella barra
+	u.App.MenuAtStart = true
 	w := u.App.NewWindow(mygo.WindowOptions{Width: 1240, Height: 800, Content: ui.View(u.View)})
 	w.SetIcon(assets.Icon)
 	u.Reload()

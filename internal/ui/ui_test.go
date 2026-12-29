@@ -128,6 +128,13 @@ func TestProforma(t *testing.T) {
 // non quello dell'utente.
 func isolaPrefs(t *testing.T) {
 	t.Helper()
+	if os.Getenv("SNAP_KDE") != "" {
+		// le schermate con l'aspetto di Plasma: kdeglobals e il resto dalla
+		// ~/.config vera, in sola lettura sotto quella di prova
+		if home, err := os.UserConfigDir(); err == nil {
+			t.Setenv("XDG_CONFIG_DIRS", home+":"+os.Getenv("XDG_CONFIG_DIRS"))
+		}
+	}
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	kde.Refresh()
 	t.Cleanup(kde.Refresh)
@@ -481,6 +488,8 @@ func TestSnapshots(t *testing.T) {
 		default:
 			u = testUI(t)
 		}
+		u.App.Menu = u.menu() // come in NewWindow: il pulsante del menu in alto a sinistra
+		u.App.MenuAtStart = true
 		if s.set != nil {
 			s.set(u)
 		}

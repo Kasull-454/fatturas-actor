@@ -72,13 +72,12 @@ avvio, con le date fino a oggi; impostazioni, carta e proforma di prova restano 
 
 Al primo avvio l'app usa lo schema **Brezza** e la finestra **opaca**; si cambiano in Impostazioni & info.
 
-**Schema colori** (Impostazioni & info): "Come il sistema" segue Plasma, o la scelta per le app Chiyuki in
-`chiyukiappsrc`; se no uno degli schemi pronti di libchiyuki (Brezza, Brezza scuro, Nord, Gruvbox, Rosé Pine,
-Catppuccin, Dracula, Tokyo Night, Solarized, One Half…) o uno KDE installato. Vale solo per l'app, subito.
-
-**Trasparenza** (accanto): "Usa la trasparenza di sistema" lascia quella dello stile di Plasma (o la scelta per le app
-Chiyuki in `chiyukiappsrc`); "Opaca" toglie trasparenza e sfocatura solo all'app. L'opaco si vede subito; tornare alla
-trasparenza vale dal prossimo avvio, se la finestra è nata opaca (l'app lo dice).
+**Impostazioni & info** è la finestra standard di kiriGO, dalla voce in fondo alla barra laterale (o Ctrl+,): Generale
+(la modalità di dimostrazione, le cartelle, i PDF, i dati dell'azienda, con «Salva»), poi **Aspetto**, la sezione di
+kiriGO (stile, schema colori con la galleria, trasparenza, pulsanti della finestra, lingua), e Informazioni. Le scelte
+dell'Aspetto valgono solo per l'app e stanno in `chiyukiappsrc`, nel gruppo `[App][fatturas-actor]`; quelle di Chiyuki
+MakeUp valgono per tutte le app Chiyuki. Tornare alla trasparenza vale dal prossimo avvio, se la finestra è nata opaca
+(l'app lo dice).
 
 Le due scelte stanno, come per tutte le app Chiyuki, in `~/.config/chiyukiappsrc`, nel gruppo `[App][fatturas-actor]`
 (`ColorScheme=`, `Transparency=`, scritte con `kde.WritePref` di libchiyuki); "Come il sistema" e "Usa la trasparenza

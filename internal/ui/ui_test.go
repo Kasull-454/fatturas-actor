@@ -11,6 +11,7 @@ import (
 	"github.com/egoist/mygo/ui"
 
 	"github.com/Kasull-454/libchiyuki/kde"
+	"github.com/Kasull-454/libchiyuki/kirigo"
 
 	"github.com/Kasull-454/fatturas-actor/internal/archivio"
 	"github.com/Kasull-454/fatturas-actor/internal/proforma"
@@ -146,6 +147,17 @@ func prefsFile() string {
 	return string(b)
 }
 
+// sezione è una sezione delle impostazioni com'è nella finestra di kiriGO.
+func sezione(u *UI, key string) func(*ui.Context) {
+	k := &kirigo.App{AppID: settings.AppID}
+	for _, s := range u.App.Settings.Sections {
+		if s.Key == key {
+			k.Pages.Push(&kirigo.Page{Key: key, Title: s.Title, Content: s.Content})
+		}
+	}
+	return k.View
+}
+
 // demoUI è la finestra al primo avvio: la modalità di dimostrazione.
 func demoUI(t *testing.T) *UI {
 	t.Helper()
@@ -154,6 +166,15 @@ func demoUI(t *testing.T) *UI {
 	}
 	isolaPrefs(t)
 	u := New(&settings.Store{Dir: t.TempDir()})
+	// una data fissa, come testUI: i dati di dimostrazione arrivano fino a
+	// oggi, e nei primi giorni dell'anno non c'è ancora una ricevuta
+	// dell'anno in corso (niente «Fornitori»)
+	u.Now = func() time.Time { return time.Date(2026, 12, 26, 12, 0, 0, 0, time.Local) }
+	u.anno, u.ricev.anno = 2026, 2026
+	if err := os.RemoveAll(u.Real.DemoDir()); err != nil { // rifatta da capo con quella data
+		t.Fatal(err)
+	}
+	u.activate()
 	u.Sync = true
 	u.Reload()
 	return u
@@ -188,13 +209,15 @@ func TestDemo(t *testing.T) {
 	if a := u.Archivio(); a == nil || len(a.Docs) < 50 || len(u.pfs) != 3 || !tt.HasText("Bottega Prova S.n.c.") {
 		t.Fatalf("dati di dimostrazione: %v", tt.Texts())
 	}
-	// le impostazioni in fondo alla barra
-	if err := tt.Click("Impostazioni & info"); err != nil {
-		t.Fatal(err)
+	// le impostazioni: la voce di kiriGO in fondo alla barra, e Generale
+	// con quelle della dimostrazione
+	if !tt.HasText("Impostazioni & info") {
+		t.Fatalf("niente Impostazioni & info: %v", tt.Texts())
 	}
-	frames(tt, 2)
-	if u.section != "impostazioni" || !tt.HasText(Nome) || u.draft.Azienda.Denominazione != "Laura Bianchi" {
-		t.Fatalf("impostazioni: %v", tt.Texts())
+	st := ui.NewTester(sezione(u, "generale"), 1000, 1000)
+	frames(st, 2)
+	if !st.HasText("Modalità di dimostrazione") || u.draft.Azienda.Denominazione != "Laura Bianchi" {
+		t.Fatalf("impostazioni: %v", st.Texts())
 	}
 	// disattivata: le impostazioni vere, vuote; e resta disattivata
 	u.setDemo(false)
@@ -298,18 +321,21 @@ func TestFatturabile(t *testing.T) {
 	}
 }
 
-func TestSchema(t *testing.T) {
+// TestAspetto: schema e trasparenza sono quelli della sezione Aspetto di
+// kiriGO, che li scrive in chiyukiappsrc per l'app; l'app segue il file.
+func TestAspetto(t *testing.T) {
 	u := testUI(t)
-	prima := u.App.Palette().View
-	u.open("impostazioni")
-	tt := ui.NewTester(u.View, 1300, 1000)
-	frames(tt, 2)
-	if !tt.HasText("Schema colori") || !tt.HasText(schemaSistema) {
-		t.Fatalf("niente selettore: %v", tt.Texts())
+	if u.App.Settings == nil || u.App.Settings.NoAppearance {
+		t.Fatal("niente Aspetto di kiriGO nelle impostazioni")
 	}
-	u.setSchema("nord")
-	if f := prefsFile(); !strings.Contains(f, "[App][fatturas-actor]") || !strings.Contains(f, "ColorScheme=nord") {
-		t.Fatalf("chiyukiappsrc:\n%s", f)
+	for _, s := range u.App.Settings.Sections {
+		if s.Title == "Aspetto" || s.Title == "Schema colori" || s.Title == "Trasparenza" {
+			t.Errorf("una sezione %q dell'app doppia quella di kiriGO", s.Title)
+		}
+	}
+	prima := u.App.Palette().View
+	if err := kde.WritePref("App][fatturas-actor", "ColorScheme", "nord"); err != nil {
+		t.Fatal(err)
 	}
 	if s := kde.Current(); s.SchemeFrom != kde.FromPrefs || s.ColorScheme != "Nord" {
 		t.Fatalf("schema %q da %q", s.ColorScheme, s.SchemeFrom)
@@ -318,48 +344,19 @@ func TestSchema(t *testing.T) {
 	if v := u.App.Palette().View; v == prima || v != ui.RGB(nord.View.R, nord.View.G, nord.View.B) {
 		t.Errorf("la palette non è quella di Nord: %v", v)
 	}
-	if st, _ := u.Real.LoadStato(); st.Schema != "" {
-		t.Error("lo schema non deve stare nello stato")
+	// tolta la scelta dell'app, vale quella comune di [General]
+	if err := kde.WritePref("App][fatturas-actor", "ColorScheme", ""); err != nil {
+		t.Fatal(err)
 	}
-	// "del sistema": la chiave va via, e si eredita
-	u.setSchema("")
-	if strings.Contains(prefsFile(), "ColorScheme") {
-		t.Errorf("chiave rimasta:\n%s", prefsFile())
-	}
-	if kde.Current().SchemeFrom == kde.FromPrefs {
-		t.Error("ancora quello dell'app")
-	}
-	// una scelta comune in [General] arriva anche qui
 	if err := kde.WritePref("General", "ColorScheme", "gruvbox-dark"); err != nil {
 		t.Fatal(err)
 	}
 	if s := kde.Current(); s.SchemeFrom != kde.FromPrefs || !strings.HasPrefix(s.ColorScheme, "Gruvbox") {
 		t.Errorf("la scelta comune non vale: %q da %q", s.ColorScheme, s.SchemeFrom)
 	}
-	// tutti i nomi in italiano dove servono, e niente doppioni
-	seen := map[string]bool{}
-	for _, s := range schemi() {
-		if seen[s.nome] {
-			t.Errorf("due schemi %q", s.nome)
-		}
-		seen[s.nome] = true
-	}
-	if !seen["Brezza"] || !seen["Brezza scuro"] || !seen["Nord"] {
-		t.Errorf("schemi: %v", seen)
-	}
-}
-
-func TestTrasparenza(t *testing.T) {
-	u := testUI(t)
-	u.open("impostazioni")
-	tt := ui.NewTester(u.View, 1300, 1100)
-	frames(tt, 2)
-	if !tt.HasText("Trasparenza") || !tt.HasText(trasparenzaSistema) {
-		t.Fatalf("niente scelta: %v", tt.Texts())
-	}
-	u.setTrasparenza(true)
-	if !strings.Contains(prefsFile(), "Transparency=opaque") {
-		t.Fatalf("chiyukiappsrc:\n%s", prefsFile())
+	// la trasparenza, allo stesso modo
+	if err := kde.WritePref("App][fatturas-actor", "Transparency", "opaque"); err != nil {
+		t.Fatal(err)
 	}
 	if s := kde.Current(); s.Transparency != kde.TransparencyOpaque || s.TransparencyFrom != kde.FromPrefs {
 		t.Fatalf("trasparenza %v da %q", s.Transparency, s.TransparencyFrom)
@@ -367,12 +364,8 @@ func TestTrasparenza(t *testing.T) {
 	if op := u.App.Opacity(); op != 1 {
 		t.Errorf("opacità %v", op)
 	}
-	u.setTrasparenza(false)
-	if strings.Contains(prefsFile(), "Transparency") {
-		t.Errorf("chiave rimasta:\n%s", prefsFile())
-	}
-	if s := kde.Current(); s.Transparency == kde.TransparencyOpaque {
-		t.Error("ancora opaca")
+	if st, _ := u.Real.LoadStato(); st.Schema != "" || st.Trasparenza != "" {
+		t.Error("schema e trasparenza non devono stare nello stato")
 	}
 }
 
@@ -452,27 +445,32 @@ func TestSnapshots(t *testing.T) {
 		}},
 		{"proforma", 1400, 1100, func(u *UI) { u.newProforma(u.Archivio().Docs[0]) }},
 		{"carte", 1300, 800, func(u *UI) { u.open("carte") }},
-		{"impostazioni", 1300, 1000, func(u *UI) { u.open("impostazioni") }},
+		{"impostazioni", 1000, 1000, nil},
 		{"stretta", 520, 900, func(u *UI) {}},
 		{"ridotta", 1300, 800, func(u *UI) { u.App.Sidebar.Collapsed = true }},
 		{"demo-avviso", 1300, 800, nil},
 		{"demo-impostazioni", 1300, 1100, nil},
 		{"demo-fatturato", 1300, 800, nil},
 		{"cartella", 1300, 800, nil},
-		{"schema-nord", 1300, 900, func(u *UI) { u.setSchema("nord"); u.open("impostazioni") }},
-		{"schema-rosepine-dawn", 1300, 800, func(u *UI) { u.setSchema("rose-pine-dawn") }},
-		{"opaca", 1300, 1100, func(u *UI) { u.setTrasparenza(true); u.open("impostazioni") }},
+		{"schema-nord", 1300, 900, func(u *UI) { _ = kde.WritePref("App][fatturas-actor", "ColorScheme", "nord") }},
+		{"schema-rosepine-dawn", 1300, 800, func(u *UI) { _ = kde.WritePref("App][fatturas-actor", "ColorScheme", "rose-pine-dawn") }},
+		{"opaca", 1300, 1100, func(u *UI) { _ = kde.WritePref("App][fatturas-actor", "Transparency", "opaque") }},
 		{"demo-ricevute", 1300, 1300, nil},
 	}
 	for _, s := range shots {
 		var u *UI
+		var view func(*ui.Context) // la finestra, o una sezione delle impostazioni
 		switch s.name {
 		case "demo-avviso":
 			u = demoUI(t)
-		case "demo-impostazioni":
-			u = demoUI(t)
-			u.demoOn = false
-			u.open("impostazioni")
+		case "demo-impostazioni", "impostazioni":
+			if s.name == "impostazioni" {
+				u = testUI(t)
+			} else {
+				u = demoUI(t)
+				u.demoOn = false
+			}
+			view = sezione(u, "generale")
 		case "demo-ricevute":
 			u = demoUI(t)
 			u.demoOn = false
@@ -493,7 +491,10 @@ func TestSnapshots(t *testing.T) {
 		if s.set != nil {
 			s.set(u)
 		}
-		tt := ui.NewTester(u.View, s.w, s.h)
+		if view == nil {
+			view = u.View
+		}
+		tt := ui.NewTester(view, s.w, s.h)
 		frames(tt, 3)
 		f, err := os.Create(filepath.Join(out, s.name+".png"))
 		if err != nil {

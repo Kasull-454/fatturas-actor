@@ -80,7 +80,7 @@ type Settings struct {
 type Stato struct {
 	// Demo mostra i dati di dimostrazione al posto dei tuoi.
 	Demo           bool `json:"demo"`
-	SidebarRidotta bool `json:"sidebar_ridotta"`
+	SidebarRidotta bool `json:"sidebar_ridotta"` // solo letto: la tiene kiriGO, in chiyukiappsrc
 	// Schema e Trasparenza sono le scelte di una volta (o quelle di
 	// partenza, Brezza e opaca): l'app le porta in chiyukiappsrc
 	// ([App][fatturas-actor] ColorScheme e Transparency), dove stanno le

@@ -59,8 +59,11 @@ type UI struct {
 	pfs     []*proforma.Proforma
 	edit    editState
 	draft   settings.Settings // le impostazioni in modifica
-	carte   carteState
-	ricev   ricevuteState
+	// draftOpen: draft è stato preso alla finestra delle impostazioni
+	// aperta ora; draftSaved: «Salvate»
+	draftOpen, draftSaved bool
+	carte                 carteState
+	ricev                 ricevuteState
 
 	// il messaggio in fondo alla pagina
 	status    string
@@ -90,8 +93,12 @@ func New(st *settings.Store) *UI {
 	u.App.AppID = settings.AppID
 	// la maschera in cima alla barra la riduce e la estende
 	u.App.Sidebar = kirigo.Sidebar{Collapsible: true, Collapsed: stato.SidebarRidotta, Logo: icone.Maschera, LogoSize: 24,
-		Title: Nome, Footer: u.sidebarFooter,
-		OnToggle: func(collapsed bool) { u.Stato.SidebarRidotta = collapsed; u.saveStato() }}
+		Title: Nome,
+		// la barra ridotta la ricorda kiriGO, in chiyukiappsrc ([App][fatturas-
+		// actor] SidebarCollapsed); SidebarRidotta dello stato è solo il punto
+		// di partenza finché chiyukiappsrc non ce l'ha
+	}
+	u.App.Settings = u.settingsWindow() // «Impostazioni & info» in fondo alla barra
 	u.anno = u.Now().Year()
 	u.fatture.dir = 0
 	u.fatture.limit = pageSize
@@ -135,6 +142,7 @@ func (u *UI) setDemo(on bool) {
 	}
 	u.Stato.Demo = on
 	u.saveStato()
+	u.draftOpen = false // le impostazioni dell'altra modalità
 	u.mu.Lock()
 	u.arch = nil
 	u.mu.Unlock()
@@ -266,8 +274,9 @@ type section struct {
 	page            func() *kirigo.Page
 }
 
-// sections sono le pagine. Nella barra laterale le prime tre; Impostazioni
-// & info sta in fondo (sidebarFooter), Carta intestata nel menu File.
+// sections sono le pagine. Nella barra laterale le prime; Carta intestata
+// sta nel menu File. Impostazioni & info è la finestra di kiriGO
+// (settingsWindow), con la sua voce in fondo alla barra.
 func (u *UI) sections() []section {
 	return []section{
 		{"fatturato", "Fatturato", "", icone.Euro, u.fatturatoPage},
@@ -275,7 +284,6 @@ func (u *UI) sections() []section {
 		{"ricevute", "Ricevute", icone.Ricevute, nil, u.ricevutePage},
 		{"proforma", "Proforma", icone.Proforma, nil, u.proformaPage},
 		{"carte", "Carta intestata", icone.Carta, nil, u.cartePage},
-		{"impostazioni", "Impostazioni & info", icone.Impostazioni, nil, u.impostazioniPage},
 	}
 }
 
@@ -284,8 +292,8 @@ func (u *UI) drawer() {
 	u.App.Drawer = u.App.Drawer[:0]
 	a := u.Archivio()
 	for _, s := range u.sections() {
-		if s.key == "impostazioni" || s.key == "carte" {
-			continue // in fondo, e nel menu File
+		if s.key == "carte" {
+			continue // nel menu File
 		}
 		sub := ""
 		switch s.key {
@@ -397,7 +405,7 @@ func (u *UI) menu() *mygo.Menu {
 			mygo.Separator(),
 			{Label: "Carta intestata…", Accelerator: "CmdOrCtrl+5", Click: open("carte")},
 			mygo.Separator(),
-			{Label: "Impostazioni & info…", Accelerator: "CmdOrCtrl+,", Click: open("impostazioni")},
+			{Label: "Impostazioni & info…", Accelerator: "CmdOrCtrl+,", Click: func(*mygo.MenuItem, *mygo.Window) { u.App.OpenSettings("") }},
 			mygo.Separator(),
 			{Role: mygo.RoleQuit},
 		}},
@@ -411,7 +419,7 @@ func (u *UI) menu() *mygo.Menu {
 				Click: func(*mygo.MenuItem, *mygo.Window) { u.App.Sidebar.Toggle(); u.invalidate() }},
 			{Role: mygo.RoleToggleFullScreen},
 		}},
-		{Label: "Aiuto", Submenu: []*mygo.MenuItem{{Label: "Informazioni su " + Nome, Click: open("impostazioni")}}},
+		{Label: "Aiuto", Submenu: []*mygo.MenuItem{{Label: "Informazioni su " + Nome, Click: func(*mygo.MenuItem, *mygo.Window) { u.App.OpenSettings(kirigo.AboutKey) }}}},
 	})
 }
 

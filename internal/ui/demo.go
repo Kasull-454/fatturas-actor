@@ -2,7 +2,6 @@ package ui
 
 import (
 	"strings"
-	"time"
 
 	"github.com/egoist/mygo/ui"
 
@@ -10,72 +9,6 @@ import (
 
 	"github.com/Kasull-454/fatturas-actor/internal/icone"
 )
-
-// sidebarFooter è la voce Impostazioni & info in fondo alla barra laterale,
-// disegnata come le voci di kiriGO (stile e colori del tema).
-func (u *UI) sidebarFooter(c *ui.Context, collapsed bool) {
-	const text = "Impostazioni & info"
-	p, st := u.App.Palette(), u.App.CurrentStyle()
-	un := u.App.Units
-	if un.GridUnit == 0 {
-		un = kirigo.DefaultUnits
-	}
-	accent := p.Accent
-	if st.HasAccent {
-		accent = st.Accent
-	}
-	hover := p.Hover
-	if st.HoverTone {
-		hover = p.Text
-	}
-	tint := func(e ui.Element, t kirigo.Tint, col ui.Color) {
-		e.Background(col.Alpha(t.Fill))
-		if t.Outline > 0 {
-			e.Border(1, col.Alpha(t.Outline))
-		}
-	}
-	checked := u.section == "impostazioni"
-	fg := p.Text
-	if checked {
-		switch {
-		case st.SelectedWhite:
-			fg = ui.Hex("#ffffff")
-		case st.SelectedText:
-			fg = p.AccentText
-		}
-	}
-	row := ui.ButtonBase(c.Key("fatturas-impostazioni")).Height(34).Radius(st.FrameRadius).Padding(0, un.LargeSpacing).
-		AlignSelf(ui.Stretch).Label(text).Cursor(ui.CursorPointer)
-	if collapsed {
-		row.Padding(0).Center().Tooltip(text)
-	}
-	switch {
-	case checked:
-		tint(row, st.Selected, accent)
-	case row.Pressed():
-		tint(row, st.Pressed, hover)
-	case row.Hovered():
-		tint(row, st.Hovered, hover)
-	}
-	row.Transition(ui.ElementTransition{Colors: true, Duration: 120 * time.Millisecond})
-	row.Children(func() {
-		inner := ui.Row(c).Gap(un.LargeSpacing).AlignItems(ui.Center).Grow(1).MinWidth(0)
-		if collapsed {
-			inner.Justify(ui.Center)
-		}
-		inner.Children(func() {
-			if svg := kirigo.Icon(icone.Impostazioni, un.IconSmall); svg != nil {
-				ui.Icon(c, svg).Size(un.IconSmall, un.IconSmall).TextColor(fg).Shrink(0)
-			}
-			if !collapsed {
-				ui.Text(c, text).TextColor(fg).SingleLine().Ellipsis("…").Grow(1).Shrink(1).MinWidth(0)
-			}
-		})
-	})
-	if row.Clicked() {
-		u.open("impostazioni")
-	}
-}
 
 // askFolder apre il pop-up che chiede quale cartella di fatture gestire.
 func (u *UI) askFolder() {

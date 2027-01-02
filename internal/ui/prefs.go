@@ -8,8 +8,8 @@ import (
 
 // La scelta dello schema colori e della trasparenza per quest'app sola
 // sta, come per tutte le app Chiyuki, in chiyukiappsrc ([App][fatturas-
-// actor]), scritta con kde.WritePref: "" eredita da [General] e poi dal
-// sistema. L'app non la tiene nel suo stato.
+// actor]): la scrive la sezione Aspetto di kiriGO (o Chiyuki MakeUp), e
+// qui solo migraPrefs, una volta. L'app non la tiene nel suo stato.
 const appGroup = "App][" + settings.AppID
 
 // Le chiavi di chiyukiappsrc.
@@ -21,14 +21,6 @@ const (
 // appPref è il valore di una chiave nel gruppo dell'app ("" se non c'è).
 func appPref(key string) (string, bool) {
 	return kde.ReadConfig(kde.PrefsFile).Get(appGroup, key)
-}
-
-// writeAppPref scrive (o, con "", toglie) una chiave nel gruppo dell'app.
-func (u *UI) writeAppPref(key, value string) {
-	if err := kde.WritePref(appGroup, key, value); err != nil {
-		u.setStatus("Preferenza non salvata in chiyukiappsrc: "+err.Error(), true)
-	}
-	u.invalidate()
 }
 
 // migraPrefs porta in chiyukiappsrc, una volta, lo schema e la trasparenza
